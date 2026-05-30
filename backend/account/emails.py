@@ -1,31 +1,32 @@
-from django.core.mail import send_mail
+import resend
 from django.conf import settings
 from django.utils import timezone
 from datetime import timedelta
 from .models import EmailVerificationToken
 
+resend.api_key = settings.RESEND_API_KEY
+
 
 def create_verification_token(user):
-    """Create or replace a verification token for the user."""
     EmailVerificationToken.objects.filter(user=user).delete()
-    token = EmailVerificationToken.objects.create(
+    return EmailVerificationToken.objects.create(
         user=user,
         expires_at=timezone.now() + timedelta(hours=24),
     )
-    return token
 
 
 def send_verification_email(user, token):
     verify_url = f"{settings.FRONTEND_URL}/verify-email?token={token.token}"
-    send_mail(
-        subject="Verify your email – German Learning Platform",
-        message=(
-            f"Hi {user.full_name},\n\n"
-            f"Please verify your email by clicking the link below:\n{verify_url}\n\n"
-            f"This link expires in 24 hours.\n\n"
-            f"If you didn't register, ignore this email."
-        ),
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[user.email],
-        fail_silently=False,
-    )
+    resend.Emails.send({
+        "from": settings.DEFAULT_FROM_EMAIL,
+        "to": user.email,
+        "subject": "Verify your email – German Learning Platform",
+        "html": f"""
+            <h2>Hi {user.full_name},</h2>
+            <p>Click below to verify your email. Link expires in 24 hours.</p>
+            <a href="{verify_url}" style="padding:12px 24px;background:#4F46E5;color:white;border-radius:6px;text-decoration:none;">
+                Verify Email
+            </a>
+            <p>Or copy this link: {verify_url}</p>
+        """,
+    })

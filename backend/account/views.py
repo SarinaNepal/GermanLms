@@ -1,4 +1,5 @@
 from django.shortcuts import render
+from django.db import transaction
 
 # Create your views here.
 from rest_framework import status
@@ -31,19 +32,20 @@ def get_tokens_for_user(user):
 def register(request):
     serializer = RegisterSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    user = serializer.save()
 
-    token = create_verification_token(user)
-    send_verification_email(user, token)
+    with transaction.atomic():
+        user = serializer.save()
+        token = create_verification_token(user)
+
+    try:
+        send_verification_email(user, token)
+    except Exception as e:
+        print(f"Email sending failed: {e}")
 
     return Response(
-        {
-            "message": "Registration successful. Please check your email to verify your account.",
-            "email": user.email,
-        },
+        {"message": "Registration successful. Check your email."},
         status=status.HTTP_201_CREATED,
     )
-
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
