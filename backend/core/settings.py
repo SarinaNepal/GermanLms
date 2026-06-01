@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'students',
     'teachers',
     'resources',
+    'courses',
 
 
 
