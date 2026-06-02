@@ -54,6 +54,9 @@ INSTALLED_APPS = [
     'teachers',
     'resources',
     'courses',
+    'scheduling',
+    'admin_panel',
+
 
 
 

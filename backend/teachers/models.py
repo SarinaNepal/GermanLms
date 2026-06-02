@@ -1,22 +1,18 @@
-from django.db import models
-
-# Create your models here.
+import uuid
 from django.db import models
 from account.models import User
 
 
 class TeacherProfile(models.Model):
-
-    # One teacher = one profile
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.OneToOneField(
         User,
         on_delete=models.CASCADE,
         related_name='teacher_profile'
     )
-
     bio = models.TextField(blank=True)
     experience_years = models.PositiveIntegerField(default=0)
-    certifications = models.TextField(blank=True)  # comma separated or free text
+    certifications = models.TextField(blank=True)
     intro_video_url = models.URLField(blank=True)
     profile_picture = models.URLField(blank=True)
     hourly_rate = models.DecimalField(
@@ -24,10 +20,7 @@ class TeacherProfile(models.Model):
         null=True, blank=True
     )
     phone = models.CharField(max_length=20, blank=True)
-
-    # Admin verifies teacher before they can teach
     is_verified = models.BooleanField(default=False)
-
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
