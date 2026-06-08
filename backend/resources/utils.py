@@ -1,33 +1,43 @@
 import cloudinary.uploader
 
 
-# Map resource types to Cloudinary resource types
 CLOUDINARY_RESOURCE_TYPE_MAP = {
     'pdf': 'raw',
-    'audio': 'video',  # Cloudinary uses 'video' for audio too
+    'audio': 'video',
     'image': 'image',
 }
 
 
-def upload_to_cloudinary(file, resource_type, title):
+def upload_to_cloudinary(file, resource_type, title, eager=None):
     """
-    Upload a file to Cloudinary and return (file_url, public_id)
-    resource_type: 'pdf' | 'audio' | 'image'
+    Upload a file to Cloudinary and return (file_url, public_id, thumbnail_url)
     """
     cloudinary_type = CLOUDINARY_RESOURCE_TYPE_MAP.get(resource_type, 'raw')
 
-    result = cloudinary.uploader.upload(
-        file,
-        resource_type=cloudinary_type,
-        folder=f"deutschweg/{resource_type}s",
-        public_id=f"{title.replace(' ', '_').lower()}",
-        overwrite=False,
-        unique_filename=True,
-        access_mode="public",  # add this
+    upload_params = {
+        'resource_type': cloudinary_type,
+        'folder': f"deutschweg/{resource_type}s",
+        'public_id': f"{title.replace(' ', '_').lower()}",
+        'overwrite': False,
+        'unique_filename': True,
+        'access_mode': 'public',
+        'type': 'upload',
+    }
 
-    )
+    if eager:
+        upload_params['eager'] = eager
 
-    return result['secure_url'], result['public_id']
+    result = cloudinary.uploader.upload(file, **upload_params)
+
+    file_url = result['secure_url']
+    public_id = result['public_id']
+
+    # Get thumbnail from eager result if available
+    thumbnail_url = ''
+    if eager and result.get('eager'):
+        thumbnail_url = result['eager'][0].get('secure_url', '')
+
+    return file_url, public_id, thumbnail_url
 
 
 def delete_from_cloudinary(public_id, resource_type):
