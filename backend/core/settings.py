@@ -56,6 +56,8 @@ INSTALLED_APPS = [
     'courses',
     'scheduling',
     'admin_panel',
+    'exams',
+    'flashcards',
 
 
 

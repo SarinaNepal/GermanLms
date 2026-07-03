@@ -43,3 +43,10 @@ class IsOwnerOrAdmin(BasePermission):
         if request.user.role == 'admin':
             return True
         return obj == request.user or getattr(obj, 'user', None) == request.user
+    
+class IsOwnerOrTeacher(BasePermission):
+    """Attempt owner or teacher/admin can view results"""
+    def has_object_permission(self, request, view, obj):
+        if request.user.role in ('teacher', 'admin'):
+            return True
+        return obj.student == request.user
