@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Button from '../components/ui/Button.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
+import logo from '../assets/logo.png'
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
@@ -17,7 +18,7 @@ export default function Navbar() {
 
   const publicLinks = [
   { name: 'Home', path: '/' },
-  { name: 'Teachers', path: '/teachers' },
+  { name: 'Our Teachers', path: '/teachers' },
   { name: 'Courses', path: '/courses' },  // change this
 ]
 
@@ -46,9 +47,10 @@ export default function Navbar() {
         {/* Logo */}
         <div
           onClick={() => navigate('/')}
-          className="font-display text-2xl font-black text-[var(--charcoal)] tracking-tight cursor-pointer"
+          className="flex items-center gap-2 font-display text-2xl font-black text-[var(--charcoal)] tracking-tight cursor-pointer"
         >
-          Sprach<span className="text-[var(--red-brand)]">io</span>
+          <img src={logo} alt="Logo" className='w-10 h-10 object-contain' />
+          From Nepal <span className="text-[var(--red-brand)]">to Germany</span>
         </div>
 
         {/* Desktop nav */}

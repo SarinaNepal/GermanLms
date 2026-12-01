@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/axios.js'
-import Avatar from '../components/ui/Avatar.jsx'
-import Button from '../components/ui/Button.jsx'
+import FadeIn from '../components/shared/FadeIn.jsx'
 
 export default function TeachersPage() {
   const navigate = useNavigate()
@@ -25,12 +24,12 @@ export default function TeachersPage() {
     <div className="min-h-screen bg-[var(--cream)] px-4 py-12">
       <div className="max-w-4xl mx-auto">
 
-        <div className="mb-8">
-          <h1 className="font-display text-2xl font-black text-[var(--charcoal)]">
+        <div className="mb-12">
+          <h1 className="font-display text-3xl font-black text-[var(--charcoal)]">
             Our Teachers
           </h1>
           <p className="text-sm text-[var(--warm-gray)] mt-1">
-            Browse verified German language teachers
+            A small team of verified German language teachers.
           </p>
         </div>
 
@@ -38,45 +37,59 @@ export default function TeachersPage() {
 
         {!loading && teachers.length === 0 && (
           <div className="text-center py-16">
-            <div className="text-4xl mb-4">👨‍🏫</div>
             <p className="text-sm text-[var(--warm-gray)]">No verified teachers yet.</p>
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+        <div>
           {teachers.map((t, i) => (
-            <div
-              key={t.id}
-              className="bg-white border border-[var(--border-color)] rounded-2xl p-6 text-center hover:-translate-y-1 hover:shadow-xl transition-all duration-200"
-            >
-              {t.profile_picture ? (
-                <img
-                  src={t.profile_picture}
-                  alt={t.full_name}
-                  className="w-16 h-16 rounded-full object-cover mx-auto mb-4"
-                />
-              ) : (
-                <Avatar
-                  initials={getInitials(t.full_name)}
-                  bg="#4F46E5"
-                  size="lg"
-                  className="mx-auto mb-4"
-                />
-              )}
-              <h3 className="font-semibold text-[var(--charcoal)] mb-1">{t.full_name}</h3>
-              <p className="text-xs text-[var(--warm-gray)] mb-3 line-clamp-2">
-                {t.certifications || 'German Teacher'}
-              </p>
-              <div className="flex justify-center gap-3 text-xs text-[var(--warm-gray)] mb-4">
-                <span>{t.experience_years} yrs exp</span>
-                <span>{t.hourly_rate ? `$${t.hourly_rate}/hr` : '—'}</span>
-              </div>
-              <Button variant="ghost" size="sm" fullWidth
+            <FadeIn key={t.id} delay={i * 0.08}>
+              <button
                 onClick={() => navigate(`/teachers/${t.id}`)}
+                className="group w-full text-left flex flex-col sm:flex-row gap-6 py-8 border-t border-[var(--border-color)] last:border-b hover:opacity-80 transition-opacity"
               >
-                View Profile
-              </Button>
-            </div>
+                {/* Portrait */}
+                {t.profile_picture ? (
+                  <img
+                    src={t.profile_picture}
+                    alt={t.full_name}
+                    className="w-full sm:w-36 h-44 rounded-xl object-cover shrink-0"
+                  />
+                ) : (
+                  <div className="w-full sm:w-36 h-44 rounded-xl bg-[var(--charcoal)] text-white flex items-center justify-center text-3xl font-black shrink-0">
+                    {getInitials(t.full_name)}
+                  </div>
+                )}
+
+                {/* Content */}
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-display text-xl font-black text-[var(--charcoal)] mb-1">
+                    {t.full_name}
+                  </h3>
+                  <p className="text-sm text-[var(--warm-gray)] mb-3">
+                    {t.certifications || 'German Language Teacher'}
+                  </p>
+
+                  {t.bio && (
+                    <p className="text-sm text-[var(--charcoal)] leading-relaxed mb-4 line-clamp-2 max-w-[60ch]">
+                      {t.bio}
+                    </p>
+                  )}
+
+                  <div className="flex gap-6 items-center">
+                    <span className="text-xs text-[var(--warm-gray)]">
+                      {t.experience_years} yrs experience
+                    </span>
+                    <span className="text-xs text-[var(--warm-gray)]">
+                      {t.hourly_rate ? `$${t.hourly_rate}/hr` : 'Rate on request'}
+                    </span>
+                    <span className="text-xs font-semibold text-[var(--charcoal)] group-hover:underline">
+                      View profile →
+                    </span>
+                  </div>
+                </div>
+              </button>
+            </FadeIn>
           ))}
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import DashboardLayout from '../../components/layout/DashboardLayout'
 import StatCard from '../../components/ui/StatCard'
@@ -10,7 +10,7 @@ import {
   PolarAngleAxis, PolarRadiusAxis
 } from 'recharts'
 
-// Mock data — will be replaced with real API data later
+// Mock progress data — will be replaced when progress tracking is built
 const cefrProgressData = [
   { month: 'Jan', score: 40 },
   { month: 'Feb', score: 45 },
@@ -32,9 +32,11 @@ const skillData = [
 
 export default function StudentDashboard() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [profile, setProfile] = useState(null)
   const [enrollments, setEnrollments] = useState([])
   const [bookings, setBookings] = useState([])
+  const [recommended, setRecommended] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -43,13 +45,26 @@ export default function StudentDashboard() {
       api.get('/courses/enrollments/my/').catch(() => null),
       api.get('/scheduling/bookings/').catch(() => null),
     ]).then(([profileRes, enrollRes, bookingRes]) => {
-      if (profileRes) setProfile(profileRes.data)
-      if (enrollRes) setEnrollments(enrollRes.data)
-      if (bookingRes) setBookings(bookingRes.data.filter(b => b.status === 'confirmed'))
+      const profile = profileRes?.data || null
+      const enrollments = enrollRes?.data || []
+      const bookings = bookingRes?.data || []
+
+      setProfile(profile)
+      setEnrollments(enrollments)
+      setBookings(bookings.filter(b => b.status === 'confirmed'))
+
+      // Fetch recommended courses based on CEFR level
+      const level = profile?.cefr_level || 'A1'
+      api.get(`/courses/?cefr_level=${level}`)
+        .then(res => setRecommended(res.data.slice(0, 3)))
+        .catch(() => setRecommended([]))
+
     }).finally(() => setLoading(false))
   }, [])
 
   const upcomingClasses = bookings.slice(0, 3)
+  const activeEnrollments = enrollments.filter(e => e.status === 'active')
+  const completedEnrollments = enrollments.filter(e => e.status === 'completed')
 
   return (
     <DashboardLayout>
@@ -60,7 +75,9 @@ export default function StudentDashboard() {
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-amber-800">Complete your profile</p>
-              <p className="text-xs text-amber-600 mt-0.5">Tell us your German level to get personalized recommendations</p>
+              <p className="text-xs text-amber-600 mt-0.5">
+                Tell us your German level to get personalized recommendations
+              </p>
             </div>
             <Link
               to="/student/profile"
@@ -71,13 +88,12 @@ export default function StudentDashboard() {
           </div>
         )}
 
-        {/* Stat cards row */}
+        {/* Stat cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <StatCard
             label="Current CEFR"
             value={profile?.cefr_level || '—'}
-            subtitle="Upper intermediate"
-            badge="+1 sub-level"
+            subtitle={profile ? 'Your current level' : 'Set in profile'}
             icon={
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
@@ -86,25 +102,27 @@ export default function StudentDashboard() {
             }
           />
           <StatCard
-            label="Learning Streak"
-            value="0 days"
-            subtitle="Start your streak today"
-            badge="Active today"
+            label="Enrolled Courses"
+            value={activeEnrollments.length}
+            subtitle={`${completedEnrollments.length} completed`}
+            badge={activeEnrollments.length > 0 ? `${activeEnrollments.length} active` : null}
             icon={
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
-                <path d="M12 6v6l4 2"/>
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
               </svg>
             }
           />
           <StatCard
-            label="Weekly Goal"
-            value="0 / 8 hrs"
-            subtitle="Hours studied this week"
+            label="Upcoming Classes"
+            value={upcomingClasses.length}
+            subtitle="Confirmed bookings"
             icon={
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="10"/>
-                <polyline points="12 6 12 12 16 14"/>
+                <rect x="3" y="4" width="18" height="18" rx="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/>
+                <line x1="3" y1="10" x2="21" y2="10"/>
               </svg>
             }
           />
@@ -124,12 +142,14 @@ export default function StudentDashboard() {
         {/* Charts row */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 
-          {/* CEFR progression — takes 2/3 width */}
+          {/* CEFR progression */}
           <div className="md:col-span-2 bg-white border border-[var(--border-color)] rounded-2xl p-6">
             <div className="flex justify-between items-start mb-6">
               <div>
                 <h2 className="font-semibold text-[var(--charcoal)]">CEFR Progression</h2>
-                <p className="text-xs text-[var(--warm-gray)] mt-0.5">Composite score across all skills</p>
+                <p className="text-xs text-[var(--warm-gray)] mt-0.5">
+                  Composite score across all skills
+                </p>
               </div>
               <span className="text-xs font-semibold bg-[var(--charcoal)] text-white px-3 py-1.5 rounded-lg">
                 Last 7 months
@@ -138,69 +158,64 @@ export default function StudentDashboard() {
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={cefrProgressData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#F0EDE8" />
-                <XAxis
-                  dataKey="month"
-                  tick={{ fontSize: 11, fill: '#8A8580' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={{ fontSize: 11, fill: '#8A8580' }}
-                  axisLine={false}
-                  tickLine={false}
-                  domain={[0, 100]}
-                />
-                <Tooltip
-                  contentStyle={{
-                    background: '#1C1C1E',
-                    border: 'none',
-                    borderRadius: '12px',
-                    color: '#fff',
-                    fontSize: '12px',
-                  }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="score"
-                  stroke="#1C1C1E"
-                  strokeWidth={2.5}
-                  dot={false}
-                  activeDot={{ r: 5, fill: '#1C1C1E' }}
-                />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#8A8580' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#8A8580' }} axisLine={false} tickLine={false} domain={[0, 100]} />
+                <Tooltip contentStyle={{ background: '#1C1C1E', border: 'none', borderRadius: '12px', color: '#fff', fontSize: '12px' }} />
+                <Line type="monotone" dataKey="score" stroke="#1C1C1E" strokeWidth={2.5} dot={false} activeDot={{ r: 5, fill: '#1C1C1E' }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
 
-          {/* Skill analytics radar — takes 1/3 width */}
+          {/* Skill analytics */}
           <div className="bg-white border border-[var(--border-color)] rounded-2xl p-6">
             <div className="mb-4">
               <h2 className="font-semibold text-[var(--charcoal)]">Skill Analytics</h2>
-              <p className="text-xs text-[var(--warm-gray)] mt-0.5">Your four-skill profile</p>
+              <p className="text-xs text-[var(--warm-gray)] mt-0.5">Your six-skill profile</p>
             </div>
             <ResponsiveContainer width="100%" height={220}>
               <RadarChart data={skillData}>
                 <PolarGrid stroke="#F0EDE8" />
-                <PolarAngleAxis
-                  dataKey="skill"
-                  tick={{ fontSize: 10, fill: '#8A8580' }}
-                />
-                <PolarRadiusAxis
-                  angle={30}
-                  domain={[0, 100]}
-                  tick={false}
-                  axisLine={false}
-                />
-                <Radar
-                  dataKey="score"
-                  stroke="#1C1C1E"
-                  fill="#1C1C1E"
-                  fillOpacity={0.15}
-                  strokeWidth={2}
-                />
+                <PolarAngleAxis dataKey="skill" tick={{ fontSize: 10, fill: '#8A8580' }} />
+                <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
+                <Radar dataKey="score" stroke="#1C1C1E" fill="#1C1C1E" fillOpacity={0.15} strokeWidth={2} />
               </RadarChart>
             </ResponsiveContainer>
           </div>
         </div>
+
+        {/* My enrolled courses */}
+        {activeEnrollments.length > 0 && (
+          <div className="bg-white border border-[var(--border-color)] rounded-2xl p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="font-semibold text-[var(--charcoal)]">My Courses</h2>
+              <Link to="/courses" className="text-xs text-[var(--warm-gray)] hover:text-[var(--charcoal)]">
+                Browse more →
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {activeEnrollments.slice(0, 3).map(enrollment => (
+                <div
+                  key={enrollment.id}
+                  onClick={() => navigate(`/courses/${enrollment.course.id}`)}
+                  className="p-4 bg-[var(--cream)] rounded-xl cursor-pointer hover:bg-zinc-100 transition-all"
+                >
+                  <div className="flex items-start justify-between mb-2">
+                    <span className="text-xs font-semibold bg-white border border-[var(--border-color)] px-2 py-0.5 rounded-lg">
+                      {enrollment.course.cefr_level}
+                    </span>
+                    <span className="text-xs text-green-600 font-semibold">Active</span>
+                  </div>
+                  <p className="text-sm font-semibold text-[var(--charcoal)] line-clamp-1">
+                    {enrollment.course.title}
+                  </p>
+                  <p className="text-xs text-[var(--warm-gray)] mt-1">
+                    {enrollment.course.lesson_count} lessons
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Bottom row */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -240,13 +255,14 @@ export default function StudentDashboard() {
 
           {/* Goal tracking */}
           <div className="bg-white border border-[var(--border-color)] rounded-2xl p-6">
-            <div className="flex justify-between items-center mb-4">
+            <div className="flex justify-between items-center mb-3">
               <h2 className="font-semibold text-[var(--charcoal)]">Goal Tracking</h2>
             </div>
             <p className="text-xs text-[var(--warm-gray)] mb-4">
-              Reach {profile?.cefr_level === 'B1' ? 'B2' : 'B1'} by end of year
+              {profile?.cefr_level
+                ? `Reach next level from ${profile.cefr_level}`
+                : 'Set your CEFR goal in profile'}
             </p>
-            {/* Progress bar */}
             <div className="space-y-3">
               {[
                 { label: 'Reading', pct: 75 },
@@ -270,7 +286,7 @@ export default function StudentDashboard() {
             </div>
           </div>
 
-          {/* Recommended for you */}
+          {/* Recommended courses */}
           <div className="bg-white border border-[var(--border-color)] rounded-2xl p-6">
             <div className="flex justify-between items-center mb-4">
               <h2 className="font-semibold text-[var(--charcoal)]">Recommended</h2>
@@ -278,23 +294,39 @@ export default function StudentDashboard() {
                 See all →
               </Link>
             </div>
-            <div className="space-y-3">
-              {[
-                { title: 'Passiv & Modalverben', level: 'B1', type: 'Lesson' },
-                { title: 'Goethe B1 Mock Test', level: 'B1', type: 'Exam' },
-                { title: 'Vocabulary: Daily Life', level: 'A2', type: 'Flashcard' },
-              ].map(item => (
-                <div key={item.title} className="flex items-center justify-between p-3 bg-[var(--cream)] rounded-xl">
-                  <div>
-                    <p className="text-xs font-semibold text-[var(--charcoal)]">{item.title}</p>
-                    <p className="text-xs text-[var(--warm-gray)] mt-0.5">{item.type}</p>
+            {recommended.length === 0 ? (
+              <div className="text-center py-6">
+                <p className="text-xs text-[var(--warm-gray)]">No recommendations yet</p>
+                <Link
+                  to="/courses"
+                  className="inline-block mt-3 text-xs font-semibold text-[var(--charcoal)] hover:underline"
+                >
+                  Browse courses →
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {recommended.map(course => (
+                  <div
+                    key={course.id}
+                    onClick={() => navigate(`/courses/${course.id}`)}
+                    className="flex items-center justify-between p-3 bg-[var(--cream)] rounded-xl cursor-pointer hover:bg-zinc-100 transition-all"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-semibold text-[var(--charcoal)] truncate">
+                        {course.title}
+                      </p>
+                      <p className="text-xs text-[var(--warm-gray)] mt-0.5">
+                        {course.lesson_count} lessons · {course.price === '0.00' ? 'Free' : `$${course.price}`}
+                      </p>
+                    </div>
+                    <span className="text-xs font-semibold bg-white border border-[var(--border-color)] px-2 py-1 rounded-lg ml-2 shrink-0">
+                      {course.cefr_level}
+                    </span>
                   </div>
-                  <span className="text-xs font-semibold bg-white border border-[var(--border-color)] px-2 py-1 rounded-lg">
-                    {item.level}
-                  </span>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

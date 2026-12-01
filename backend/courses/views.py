@@ -25,6 +25,7 @@ def is_student(user):
 # ── Courses ───────────────────────────────────────────────────────────────────
 
 @api_view(['GET', 'POST'])
+@permission_classes([AllowAny])
 def courses(request):
 
     # ── GET — public course listing ───────────────────────────────────────────
@@ -54,6 +55,7 @@ def courses(request):
 
 
 @api_view(['GET', 'PATCH', 'DELETE'])
+@permission_classes([AllowAny])
 def course_detail(request, pk):
     try:
         course = Course.objects.select_related('teacher').prefetch_related(

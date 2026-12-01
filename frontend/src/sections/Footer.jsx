@@ -12,7 +12,7 @@ export default function Footer() {
           {/* Brand */}
           <div className="col-span-2 md:col-span-1">
             <div className="font-display text-2xl font-black text-white mb-3">
-              Deutsch<span className="text-[var(--red-brand)]">Weg</span>
+              From Nepal<span className="text-[var(--red-brand)]"> to Germany</span>
             </div>
             <p className="text-sm leading-relaxed max-w-xs">
               A modern German learning ecosystem combining LMS, teacher marketplace, live classes and shared resources.
@@ -34,7 +34,7 @@ export default function Footer() {
         </div>
         {/* Bottom bar */}
         <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs">
-          <span>© 2025 DeutschWeg. All rights reserved.</span>
+          <span>© 2025 FromNepalToGermany. All rights reserved.</span>
           <div className="flex gap-5">
             {['Twitter', 'Instagram', 'LinkedIn'].map(s => (
               <a key={s} href="#" className="transition-colors hover:text-white">{s}</a>

@@ -1,5 +1,4 @@
 import { Routes, Route } from "react-router-dom"
-import { useAuth } from "./context/AuthContext.jsx"
 
 import Navbar from "./sections/Navbar.jsx"
 import Footer from "./sections/Footer.jsx"
@@ -18,6 +17,8 @@ import StudentDashboard from "./pages/student/StudentDashboard.jsx"
 import StudentProfilePage from "./pages/student/StudentProfilePage.jsx"
 
 import ResourcesPage from "./pages/resources/ResourcesPage.jsx"
+import PublicResourcesPage from "./pages/resources/PublicResourcesPage.jsx"
+import ResourceDetailPage from "./pages/resources/ResourceDetailPage.jsx"
 import UploadResourcePage from "./pages/resources/UploadResourcePage.jsx"
 
 import CoursesPage from "./pages/courses/CoursesPage.jsx"
@@ -29,9 +30,6 @@ import AvailabilityPage from "./pages/scheduling/AvailabilityPage.jsx"
 import BookingsPage from "./pages/scheduling/BookingsPage.jsx"
 import BookClassPage from "./pages/scheduling/BookClassPage.jsx"
 
-import ProtectedRoute from "./components/shared/ProtectedRoute.jsx"
-
-
 import AdminDashboard from "./pages/admin/AdminDashboard.jsx"
 import AdminUsers from "./pages/admin/AdminUsers.jsx"
 import AdminTeachers from "./pages/admin/AdminTeachers.jsx"
@@ -39,7 +37,17 @@ import AdminCourses from "./pages/admin/AdminCourses.jsx"
 import AdminResources from "./pages/admin/AdminResources.jsx"
 import AdminBookings from "./pages/admin/AdminBookings.jsx"
 
-// Public layout wrapper — shows Navbar + Footer
+import ProtectedRoute from "./components/shared/ProtectedRoute.jsx"
+
+// ✅ FIXED IMPORTS (match your real file names)
+import StudentCoursesPage from "./pages/student/StudentCoursesPage.jsx"
+import Lessonviewpage from "./pages/student/Lessonviewpage.jsx"
+import Studentcertificatespage from "./pages/student/Studentcertificatespage.jsx"
+
+import TeacherPublicProfilePage from "./pages/TeacherPublicProfilePage.jsx"
+
+
+// Public layout
 function PublicLayout({ children }) {
   return (
     <>
@@ -53,7 +61,8 @@ function PublicLayout({ children }) {
 export default function App() {
   return (
     <Routes>
-      {/* Public routes — with Navbar + Footer */}
+
+      {/* Public */}
       <Route path="/" element={<PublicLayout><Home /></PublicLayout>} />
       <Route path="/login" element={<PublicLayout><Loginpage /></PublicLayout>} />
       <Route path="/register" element={<PublicLayout><Registerpage /></PublicLayout>} />
@@ -62,35 +71,61 @@ export default function App() {
       <Route path="/teachers" element={<PublicLayout><TeachersPage /></PublicLayout>} />
       <Route path="/courses" element={<PublicLayout><CoursesPage /></PublicLayout>} />
       <Route path="/courses/:id" element={<PublicLayout><CourseDetailPage /></PublicLayout>} />
+      <Route path="/teachers/:id" element={<PublicLayout><TeacherPublicProfilePage /></PublicLayout>} />
 
-      {/* Student routes — DashboardLayout handles sidebar */}
+      <Route path="/resources" element={<PublicLayout><PublicResourcesPage /></PublicLayout>} />
+      <Route path="/resources/:id" element={<PublicLayout><ResourceDetailPage /></PublicLayout>} />
+
+      {/* Student */}
       <Route path="/student/dashboard" element={
         <ProtectedRoute allowedRoles={['student']}>
           <StudentDashboard />
         </ProtectedRoute>
       } />
+
       <Route path="/student/profile" element={
         <ProtectedRoute allowedRoles={['student']}>
           <StudentProfilePage />
         </ProtectedRoute>
       } />
 
-      {/* Teacher routes — DashboardLayout handles sidebar */}
+      <Route path="/student/courses" element={
+        <ProtectedRoute allowedRoles={['student']}>
+          <StudentCoursesPage />
+        </ProtectedRoute>
+      } />
+
+      <Route path="/student/courses/:courseId/lessons/:lessonId" element={
+        <ProtectedRoute allowedRoles={['student']}>
+          <Lessonviewpage />
+        </ProtectedRoute>
+      } />
+
+      <Route path="/student/certificates" element={
+        <ProtectedRoute allowedRoles={['student']}>
+          <Studentcertificatespage />
+        </ProtectedRoute>
+      } />
+
+      {/* Teacher */}
       <Route path="/teacher/dashboard" element={
         <ProtectedRoute allowedRoles={['teacher']}>
           <TeacherDashboard />
         </ProtectedRoute>
       } />
+
       <Route path="/teacher/profile" element={
         <ProtectedRoute allowedRoles={['teacher']}>
           <TeacherProfilePage />
         </ProtectedRoute>
       } />
+
       <Route path="/courses/create" element={
         <ProtectedRoute allowedRoles={['teacher']}>
           <CreateCoursePage />
         </ProtectedRoute>
       } />
+
       <Route path="/courses/:id/lessons/add" element={
         <ProtectedRoute allowedRoles={['teacher']}>
           <AddLessonPage />
@@ -103,11 +138,13 @@ export default function App() {
           <AvailabilityPage />
         </ProtectedRoute>
       } />
+
       <Route path="/scheduling/bookings" element={
         <ProtectedRoute allowedRoles={['student', 'teacher']}>
           <BookingsPage />
         </ProtectedRoute>
       } />
+
       <Route path="/scheduling/book" element={
         <ProtectedRoute allowedRoles={['student']}>
           <BookClassPage />
@@ -115,50 +152,54 @@ export default function App() {
       } />
 
       {/* Resources */}
-      <Route path="/resources" element={
+      <Route path="/resources/browse" element={
         <ProtectedRoute allowedRoles={['student', 'teacher', 'admin']}>
           <ResourcesPage />
         </ProtectedRoute>
       } />
+
       <Route path="/resources/upload" element={
         <ProtectedRoute allowedRoles={['teacher', 'admin']}>
           <UploadResourcePage />
         </ProtectedRoute>
       } />
 
-      // in Routes — add these:
-<Route path="/admin/dashboard" element={
-  <ProtectedRoute allowedRoles={['admin']}>
-    <AdminDashboard />
-  </ProtectedRoute>
-} />
-<Route path="/admin/users" element={
-  <ProtectedRoute allowedRoles={['admin']}>
-    <AdminUsers />
-  </ProtectedRoute>
-} />
-<Route path="/admin/teachers" element={
-  <ProtectedRoute allowedRoles={['admin']}>
-    <AdminTeachers />
-  </ProtectedRoute>
-} />
-<Route path="/admin/courses" element={
-  <ProtectedRoute allowedRoles={['admin']}>
-    <AdminCourses />
-  </ProtectedRoute>
-} />
-<Route path="/admin/resources" element={
-  <ProtectedRoute allowedRoles={['admin']}>
-    <AdminResources />
-  </ProtectedRoute>
-} />
-<Route path="/admin/bookings" element={
-  <ProtectedRoute allowedRoles={['admin']}>
-    <AdminBookings />
-  </ProtectedRoute>
-} />
+      {/* Admin */}
+      <Route path="/admin/dashboard" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminDashboard />
+        </ProtectedRoute>
+      } />
 
+      <Route path="/admin/users" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminUsers />
+        </ProtectedRoute>
+      } />
 
+      <Route path="/admin/teachers" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminTeachers />
+        </ProtectedRoute>
+      } />
+
+      <Route path="/admin/courses" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminCourses />
+        </ProtectedRoute>
+      } />
+
+      <Route path="/admin/resources" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminResources />
+        </ProtectedRoute>
+      } />
+
+      <Route path="/admin/bookings" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminBookings />
+        </ProtectedRoute>
+      } />
 
     </Routes>
   )

@@ -7,7 +7,7 @@ export default function Features() {
     <section className="py-20 bg-[var(--cream)]">
       <div className="max-w-5xl mx-auto px-6">
         <SectionHeader
-          eyebrow="Why DeutschWeg"
+          eyebrow="Why FromNepalToGermany"
           title="Everything you need to master German"
           subtitle="One platform combining structured learning, expert teachers, and shared resources."
         />

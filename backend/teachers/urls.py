@@ -7,5 +7,5 @@ urlpatterns = [
 
     # Public — anyone can browse teachers
     path('', views.teacher_list, name='teacher-list'),
-    path('<int:pk>/', views.teacher_detail, name='teacher-detail'),
+    path('<uuid:pk>/', views.teacher_detail, name='teacher-detail'),
 ]

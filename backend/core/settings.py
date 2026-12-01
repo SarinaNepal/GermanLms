@@ -58,11 +58,6 @@ INSTALLED_APPS = [
     'admin_panel',
     'exams',
     'flashcards',
-
-
-
-
-
 ]
 
 MIDDLEWARE = [
